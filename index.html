@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Новогодний Свояк — Семейное телешоу «Мурашки»</title>
+<style>
+  :root {
+    --bg-dark: #0b1612;
+    --bg-emerald: #102a22;
+    --bg-card: #16382e;
+    --gold: #e5b84b;
+    --gold-light: #ffe082;
+    --burgundy: #7a1c24;
+    --cream: #f7f3e8;
+    --graphite: #1c2220;
+    --green-ok: #2ecc71;
+    --red-err: #e74c3c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: radial-gradient(circle at center, var(--bg-emerald), var(--bg-dark)); color: var(--cream); min-height: 100vh; overflow-x: hidden; }
+
+  #snow-canvas, #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  #confetti-canvas { z-index: 100; }
+
+  .gold-text { color: var(--gold); text-shadow: 0 0 12px rgba(229, 184, 75, 0.5); }
+  .btn {
+    background: linear-gradient(135deg, #234d40, #16332a);
+    color: var(--cream); border: 1px solid var(--gold);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 0.9rem;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: var(--gold); color: var(--bg-dark); box-shadow: 0 0 12px var(--gold); }
+  .btn-gold { background: linear-gradient(135deg, var(--gold), #b88a28); color: #111; border: none; }
+  .btn-danger { background: var(--burgundy); border-color: #ff6b6b; }
+  .btn-ok { background: #1e8449; border-color: #2ecc71; }
+  .hidden { display: none !important; }
+
+  /* ================= ЭКРАН ТЕЛЕВИЗОРА ================= */
+  #tv-view { position: relative; z-index: 2; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; }
+  .tv-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); padding-bottom: 8px; gap: 12px; }
+  .tv-title { font-size: 1.9rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+  .tv-round-badge { background: var(--burgundy); border: 2px solid var(--gold); padding: 5px 18px; border-radius: 20px; font-size: 1.15rem; font-weight: bold; white-space: nowrap; }
+  .tv-status-pill { font-size: 0.85rem; padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,0.45); border: 1px solid #3c6658; color: #ffd54f; white-space: nowrap; }
+  .tv-status-pill.connected { border-color: var(--green-ok); color: var(--green-ok); }
+
+  .tv-board { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; margin: 12px 0; overflow-y: auto; }
+  .board-row { display: grid; grid-template-columns: 270px repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; align-items: stretch; }
+  .cat-cell {
+    background: linear-gradient(135deg, var(--burgundy), #4a0e14); border: 2px solid var(--gold);
+    border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-weight: 700; font-size: 1.05rem; box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+  }
+  .q-cell {
+    background: linear-gradient(145deg, #184235, #0e2921); border: 2px solid var(--gold);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem; font-weight: 900; color: var(--gold); transition: 0.3s;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8); padding: 6px;
+  }
+  .q-cell.played { opacity: 0.14; border-color: #444; }
+  .q-cell.selected { animation: pulseGold 1s infinite; background: var(--gold); color: #111; }
+
+  @keyframes pulseGold { 0%, 100% { box-shadow: 0 0 10px var(--gold); } 50% { box-shadow: 0 0 30px #fff; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+  .shake-anim { animation: shake 0.4s ease-in-out 2; border-color: var(--red-err) !important; }
+
+  .tv-overlay {
+    position: fixed; inset: 0; background: rgba(8, 18, 14, 0.96); z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px; text-align: center;
+  }
+  .tv-q-box {
+    max-width: 1050px; width: 100%; background: var(--bg-card); border: 3px solid var(--gold);
+    border-radius: 20px; padding: 35px; box-shadow: 0 0 40px rgba(229, 184, 75, 0.3);
+  }
+  .tv-q-meta { font-size: 1.3rem; color: var(--gold); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .tv-q-text { font-size: 2.2rem; line-height: 1.35; font-weight: 600; margin: 18px 0; }
+  .tv-q-media img, .tv-q-media video { max-height: 300px; max-width: 100%; border-radius: 12px; border: 2px solid var(--gold); margin: 12px 0; }
+  .tv-hints-list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; color: var(--gold-light); font-size: 1.35rem; }
+  .tv-answer-reveal { font-size: 2rem; color: var(--green-ok); font-weight: 800; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--gold); }
+  .tv-timer { font-size: 3rem; font-weight: 900; color: var(--gold-light); margin-top: 12px; }
+  .tv-timer.danger { color: var(--red-err); animation: pulseGold 0.5s infinite; }
+
+  .maestro-bar {
+    background: linear-gradient(90deg, transparent, rgba(122, 28, 36, 0.92), transparent);
+    border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold);
+    padding: 8px 25px; text-align: center; font-size: 1.2rem; font-style: italic; min-height: 44px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+
+  .tv-scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+  .player-card {
+    background: var(--graphite); border: 2px solid #355248; border-radius: 10px; padding: 8px; text-align: center; transition: 0.3s;
+  }
+  .player-card.leader { border-color: var(--gold); box-shadow: 0 0 15px rgba(229, 184, 75, 0.5); background: #22382f; }
+  .player-card.active-turn { border-color: #2ecc71; background: #184d33; transform: translateY(-4px); }
+  .player-card.blocked { opacity: 0.4; border-color: var(--red-err); }
+  .p-name { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-score { font-size: 1.4rem; font-weight: 900; color: var(--gold); margin-top: 2px; }
+
+  .wheel-container { position: relative; width: 320px; height: 320px; margin: 15px auto; }
+  .wheel-pointer {
+    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent;
+    border-top: 30px solid var(--gold-light); z-index: 5;
+  }
+  #wheel-canvas { width: 100%; height: 100%; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 30px var(--gold); transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); }
+
+  /* ================= ПАНЕЛЬ ВЕДУЩЕГО (ТЕЛЕФОН / НОУТБУК) ================= */
+  #host-view { position: relative; z-index: 2; padding: 12px; max-width: 1480px; margin: 0 auto; }
+  .host-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--graphite); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--gold); margin-bottom: 10px; }
+  .sync-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0f241d; border: 1px solid #3c6658; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.9rem;
+  }
+  .sync-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f39c12; margin-right: 6px; }
+  .sync-dot.ok { background: var(--green-ok); box-shadow: 0 0 8px var(--green-ok); }
+
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tab-btn { padding: 7px 12px; background: var(--bg-card); border: 1px solid #3c6658; color: var(--cream); border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+  .tab-btn.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
+  .host-grid { display: grid; grid-template-columns: 2.2fr 1fr; gap: 14px; }
+  .panel-box { background: rgba(22, 56, 46, 0.88); border: 1px solid var(--gold); border-radius: 12px; padding: 12px; }
+  .panel-box h3 { color: var(--gold); margin-bottom: 10px; border-bottom: 1px solid rgba(229,184,75,0.3); padding-bottom: 6px; font-size: 1.05rem; }
+
+  .host-board-row { display: grid; grid-template-columns: 210px repeat(auto-fit, minmax(55px, 1fr)); gap: 5px; margin-bottom: 5px; }
+  .host-cat { background: var(--burgundy); padding: 6px 8px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; display: flex; align-items: center; }
+  .host-cell { background: #0f2921; border: 1px solid var(--gold); color: var(--gold); padding: 9px 4px; border-radius: 6px; text-align: center; cursor: pointer; font-weight: bold; font-size: 0.88rem; }
+  .host-cell.played { opacity: 0.25; }
+  .host-cell.special-cat { border-color: #ff9f43; }
+
+  .host-player-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; background: var(--graphite); border-radius: 8px; margin-bottom: 5px; border: 1px solid #333; }
+  .host-player-row.active { border-color: var(--green-ok); background: #193d2b; }
+  .input-dark { background: #0d1a16; border: 1px solid #487567; color: var(--cream); padding: 6px 10px; border-radius: 6px; }
+  .log-box { max-height: 150px; overflow-y: auto; font-size: 0.82rem; background: #0b1411; padding: 8px; border-radius: 6px; border: 1px solid #2c4a40; }
+  .ed-cat { background: #0f241d; border: 1px solid #3c6658; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .ed-q { display: grid; grid-template-columns: 75px 120px 1fr 1fr auto; gap: 6px; margin-top: 6px; align-items: center; }
+  .final-bet-card { background: #0f241d; border: 1px solid #3c6658; border-radius: 8px; padding: 10px; }
+  .player-ed-card { background: #0f241d; border: 1px solid #3c6658; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+
+  @media (max-width: 900px) {
+    .host-grid { grid-template-columns: 1fr; }
+    .ed-q { grid-template-columns: 1fr; }
+    .host-board-row { grid-template-columns: 1fr; }
+    .host-board-row { display: flex; flex-wrap: wrap; }
+    .host-cat { width: 100%; }
+    .host-cell { flex: 1; min-width: 56px; }
+    .tv-title { font-size: 1.25rem; }
+  }
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://js.puter.com/v2/"></script>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ==================== ЭКРАН ТЕЛЕВИЗОРА (ТОЛЬКО ДЛЯ ЗРИТЕЛЕЙ) ==================== -->
+<div id="tv-view" class="hidden">
+  <div class="tv-header">
+    <div class="tv-title gold-text">🎄 НОВОГОДНИЙ СВОЯК • МУРАШКИ</div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div id="tv-conn-pill" class="tv-status-pill">⏳ Жду пульт ведущего...</div>
+      <div id="tv-round-title" class="tv-round-badge">Раунд 1. Разогрев</div>
+    </div>
+  </div>
+  <div id="tv-board" class="tv-board"></div>
+  <div class="maestro-bar">
+    <span>🎙️ <strong>Маэстро:</strong></span>
+    <span id="tv-maestro-text">Добро пожаловать на главное новогоднее шоу семьи Мурашек!</span>
+  </div>
+  <div id="tv-scoreboard" class="tv-scoreboard"></div>
+  <div id="tv-overlay" class="tv-overlay hidden">
+    <div id="tv-overlay-content" class="tv-q-box"></div>
+  </div>
+</div>
+
+<!-- ==================== ПАНЕЛЬ ВЕДУЩЕГО (ТЕЛЕФОН / НОУТБУК) ==================== -->
+<div id="host-view">
+  <div class="host-top">
+    <div>
+      <strong class="gold-text" style="font-size: 1.1rem;">🎤 Пульт Маэстро — Новогодний Свояк</strong>
+      <span id="tts-badge" style="font-size: 0.78rem; margin-left: 8px; color: #2ecc71;">● Голос готов</span>
+    </div>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+      <button class="btn btn-gold" onclick="openTVWindow()">📺 Открыть ТВ</button>
+      <button class="btn" onclick="triggerSplash('intro')">🎬 Заставка</button>
+      <button class="btn" onclick="triggerBirthday()">🎂 ДР Матвея</button>
+      <button class="btn" onclick="triggerFamilyTask()">🎲 Проверка</button>
+      <button class="btn btn-danger" onclick="undoLastAction()">↩️ Отмена</button>
+    </div>
+  </div>
+
+  <!-- ПАНЕЛЬ СЕТЕВОГО ПОДКЛЮЧЕНИЯ К ТЕЛЕВИЗОРУ -->
+  <div class="sync-bar">
+    <div>
+      <span id="host-sync-dot" class="sync-dot"></span>
+      <span id="host-sync-text">Комната для ТВ готова</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+      Код комнаты:
+      <input type="text" id="room-code-input" class="input-dark" style="width:110px; font-weight:bold; text-transform:uppercase;" value="MURASHKI" onchange="updateRoomCode(this.value)">
+      <button class="btn" onclick="copyTVLink()">📋 Ссылка для ТВ</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('game', this)">🎮 Игра</button>
+    <button class="tab-btn" onclick="switchTab('players', this)">👥 Игроки</button>
+    <button class="tab-btn" onclick="switchTab('editor', this)">✏️ Редактор</button>
+    <button class="tab-btn" onclick="switchTab('maestro', this)">🎙️ Звук</button>
+    <button class="tab-btn" onclick="switchTab('final', this)">🎰 Финал</button>
+    <button class="tab-btn" onclick="switchTab('storage', this)">💾 Пак</button>
+  </div>
+
+  <!-- ВКЛАДКА 1: ИГРА -->
+  <div id="tab-game" class="tab-content">
+    <div class="host-grid">
+      <div class="panel-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+          <h3>Игровое поле</h3>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn" onclick="setRound(0)">Р1 (25)</button>
+            <button class="btn" onclick="setRound(1)">Р2 (25)</button>
+            <button class="btn" onclick="setRound(2)">Р3 (46)</button>
+            <button class="btn btn-gold" onclick="switchTab('final', document.querySelectorAll('.tab-btn')[4])">🏆 Финал</button>
+          </div>
+        </div>
+        <div id="host-board"></div>
+
+        <!-- Активный вопрос на пульте -->
+        <div id="host-active-q" class="panel-box hidden" style="margin-top:12px; background:#0f241d;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <span id="hq-meta" class="gold-text" style="font-weight:bold;"></span>
+            <span id="hq-type" style="background:var(--burgundy); padding:2px 8px; border-radius:4px; font-size:0.85rem;"></span>
+          </div>
+          <p id="hq-text" style="font-size:1.05rem; margin:8px 0;"></p>
+          <p style="color:#2ecc71; font-weight:bold; margin-bottom:6px;">✅ Ответ: <span id="hq-answer"></span></p>
+          <div id="hq-hints-box" style="color:#ffd54f; font-size:0.9rem; margin-bottom:8px;"></div>
+
+          <div id="hq-special-controls" style="margin-bottom:8px;"></div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <button class="btn" onclick="startTimer(15)">⏱ 15с</button>
+            <button class="btn" onclick="startTimer(30)">⏱ 30с</button>
+            <button class="btn" onclick="pauseTimer()">⏸ Пауза</button>
+            <button class="btn" id="btn-next-hint" onclick="revealNextHint()">💡 Подсказка (0/3)</button>
+            <button class="btn btn-gold" onclick="revealAnswerOnTV()">👁 Ответ на ТВ</button>
+            <button class="btn" onclick="maestroSpeakEvent('thinking')">💬 Подкол</button>
+            <button class="btn btn-danger" onclick="closeQuestion(true)">✖ Закрыть</button>
+          </div>
+
+          <div style="background:#162e26; padding:8px 10px; border-radius:8px;">
+            <div style="margin-bottom:6px; font-size:0.9rem;">Отвечает: <strong id="hq-responder-name" class="gold-text">Выберите игрока (1–0)</strong></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-ok" onclick="judgeAnswer(true)">✔ Верно (+)</button>
+              <button class="btn btn-danger" onclick="judgeAnswer(false)">✘ Неверно (-)</button>
+              <button class="btn btn-gold" onclick="giveBonus(50)">⭐ +50</button>
+              <button class="btn" onclick="giveBonus(200)">🥂 +200</button>
+            </div>
+          </div>
+
+          <!-- Быстрые звуки прямо под вопросом -->
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button class="btn" onclick="playSfx('applause'); maestroSpeak('Зал, аплодисменты!')">👏</button>
+            <button class="btn" onclick="playSfx('laugh'); maestroSpeak('Вот это версия! Зал в восторге!')">😂</button>
+            <button class="btn" onclick="playSfx('drum'); maestroSpeak('Барабанная дробь... Интрига нарастает!')">🥁</button>
+            <button class="btn" onclick="playSfx('fanfare')">🎺</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-box" style="margin-bottom:12px;">
+          <h3>Участники (1–9, 0)</h3>
+          <div id="host-players-list"></div>
+        </div>
+        <div class="panel-box">
+          <h3>История баллов</h3>
+          <div id="action-log" class="log-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: ИГРОКИ -->
+  <div id="tab-players" class="tab-content hidden">
+    <div class="panel-box">
+      <h3>Настройка участников (до 10 человек)</h3>
+      <div id="players-editor-list" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: РЕДАКТОР -->
+  <div id="tab-editor" class="tab-content hidden">
+    <div class="panel-box">
+      <h3>Редактор раундов, вопросов и медиафайлов</h3>
+      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <select id="ed-round-select" class="input-dark" onchange="renderEditor()">
+          <option value="0">Раунд 1. Разогрев</option>
+          <option value="1">Раунд 2. Повышение ставок</option>
+          <option value="2">Раунд 3. Большая игра</option>
+        </select>
+        <button class="btn btn-gold" onclick="addCategory()">+ Добавить категорию</button>
+      </div>
+      <div id="editor-container"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 4: НЕЙРО-МАЭСТРО И ЗВУК -->
+  <div id="tab-maestro" class="tab-content hidden">
+    <div class="host-grid">
+      <div class="panel-box">
+        <h3>🎙️ Нейросетевой голос Маэстро (AI TTS + Кэш)</h3>
+        <label style="display:block; margin-bottom:8px;"><input type="checkbox" id="m-voice-enabled" checked> Включить озвучку Маэстро</label>
+
+        <div style="background:#0f241d; padding:10px; border-radius:8px; border:1px solid #3c6658; margin-bottom:10px;">
+          <div style="margin-bottom:6px;">
+            Движок голоса:
+            <select id="tts-provider" class="input-dark" onchange="saveTtsConfig()">
+              <option value="browser">Встроенный голос браузера (без ключа)</option>
+              <option value="puter">Puter AI TTS (бесплатно, без ключа)</option>
+              <option value="openai">OpenAI Neural TTS (Баритон Onyx)</option>
+              <option value="elevenlabs">ElevenLabs Neural TTS (Шоумен)</option>
+            </select>
+          </div>
+          <div style="margin-bottom:6px;">
+            API Ключ (сохраняется только в вашем браузере):
+            <input type="password" id="tts-api-key" class="input-dark" style="width:100%;" placeholder="sk-... или ключ ElevenLabs" onchange="saveTtsConfig()">
+          </div>
+          <div>
+            Voice ID (для ElevenLabs, по умолч. Adam):
+            <input type="text" id="tts-voice-id" class="input-dark" value="pNInz6obpgDQGcFmaJgB" onchange="saveTtsConfig()">
+          </div>
+        </div>
+
+        <div style="margin:8px 0;">
+          Резервный голос браузера: <select id="m-voice-select" class="input-dark"></select>
+        </div>
+        <div style="margin:8px 0;">
+          Скорость: <input type="range" id="m-rate" min="0.85" max="1.25" step="0.05" value="1.05">
+          Громкость: <input type="range" id="m-vol" min="0" max="1" step="0.1" value="1">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;">
+          <button class="btn btn-gold" onclick="maestroSpeak('Дамы и господа! Маэстро на сцене, микрофон проверен, блёстки на месте!')">🔊 Тест голоса</button>
+          <button class="btn" onclick="repeatLastSpeech()">🔁 Повтор</button>
+          <button class="btn btn-danger" onclick="stopAllSpeech()">⏹ Стоп</button>
+        </div>
+
+        <h4>Реакции зала и отбивки:</h4>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn" onclick="playSfx('applause'); maestroSpeak('Зал, аплодисменты!')">👏 Аплодисменты</button>
+          <button class="btn" onclick="playSfx('laugh'); maestroSpeak('Вот это версия! Зал в восторге!')">😂 Смех</button>
+          <button class="btn" onclick="playSfx('drum'); maestroSpeak('Барабанная дробь... Интрига нарастает!')">🥁 Интрига</button>
+          <button class="btn" onclick="playSfx('fanfare')">🎺 Фанфары</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h3>🎵 Фоновая музыка</h3>
+        <button class="btn btn-gold" onclick="toggleBgMusic()">🎶 Вкл / Выкл новогодний фон (Синтезатор)</button>
+        <div style="margin-top:12px;">
+          Загрузить свой MP3/WAV трек:
+          <input type="file" accept="audio/*" onchange="loadCustomBgAudio(this)">
+          <audio id="custom-bg-audio" controls style="width:100%; margin-top:8px;" class="hidden"></audio>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 5: ФИНАЛ -->
+  <div id="tab-final" class="tab-content hidden">
+    <div class="panel-box">
+      <h3>🎰 Финальный раунд с лототроном и ставками</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="btn btn-gold" onclick="startFinalWheel()">🎡 1. Крутить лототрон</button>
+        <button class="btn" onclick="showFinalQuestionOnTV()">❓ 2. Вопрос на ТВ</button>
+        <button class="btn btn-ok" onclick="revealFinalAnswer()">👁 3. Ответ на ТВ</button>
+        <button class="btn btn-gold" onclick="showPodiumCeremony()">🏆 4. Финальный пьедестал и салют</button>
+      </div>
+      <div id="final-topic-info" style="margin-bottom:14px; font-size:1.05rem;"></div>
+      <h4>Ставки игроков (от 0 до текущего баланса):</h4>
+      <div id="final-bets-list" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 6: СОХРАНЕНИЕ -->
+  <div id="tab-storage" class="tab-content hidden">
+    <div class="panel-box">
+      <h3>💾 Автосохранение и перенос игры</h3>
+      <p style="margin-bottom:12px; color:#ccc;">Все 101 вопрос, баллы, загруженные фото/видео и озвученные фразы автоматически кэшируются в браузере.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="exportGamePack()">⬇️ Скачать полный игровой пак (.json)</button>
+        <label class="btn" style="cursor:pointer;">
+          ⬆️ Загрузить игровой пак
+          <input type="file" accept=".json" style="display:none;" onchange="importGamePack(this)">
+        </label>
+        <button class="btn btn-danger" onclick="resetToDefault()">🔄 Сбросить всё к началу</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= ПОЛНАЯ БАЗА ИЗ 101 ВОПРОСА ================= */
+const DEFAULT_DATA = {
+  players: [
+    { id: 1, name: "Ангелина", score: 0, active: true },
+    { id: 2, name: "Матвей", score: 0, active: true },
+    { id: 3, name: "Мама Оля", score: 0, active: true },
+    { id: 4, name: "Папа Саша", score: 0, active: true },
+    { id: 5, name: "Бабушка Лида", score: 0, active: true },
+    { id: 6, name: "Гость 1", score: 0, active: false },
+    { id: 7, name: "Гость 2", score: 0, active: false },
+    { id: 8, name: "Гость 3", score: 0, active: false },
+    { id: 9, name: "Гость 4", score: 0, active: false },
+    { id: 10, name: "Гость 5", score: 0, active: false }
+  ],
+  rounds: [
+    {
+      title: "Раунд 1. Разогрев",
+      categories: [
+        {
+          name: "🎤 Цвет настроения — Оливье",
+          questions: [
+            { value: 100, type: "normal", text: "Этот король эстрады в перьях и стразах мог бы легко вести вашу сегодняшнюю игру, но занят на «Голубом огоньке». Кто он?", answer: "Филипп Киркоров", hints: ["Король российской поп-сцены"], played: false },
+            { value: 200, type: "normal", text: "Какой главный новогодний салат россияне и белорусы готовят тазиками, хотя его придумал французский повар в XIX веке?", answer: "Оливье", hints: ["В нём есть горошек и колбаса"], played: false },
+            { value: 300, type: "normal", text: "У какого «золотого голоса России» в репертуаре есть шарманка, натуральный блондин и вечная конкуренция с Киркоровым за блёстки?", answer: "Николай Басков", hints: ["Натуральный блондин"], played: false },
+            { value: 400, type: "normal", text: "Без какого дуэта невозможен классический новогодний вечер в «старом добром» стиле?", answer: "Дед Мороз и Снегурочка", hints: ["Дедушка и внучка"], played: false },
+            { value: 500, type: "normal", text: "В 1975 году Алла Пугачёва спела «Арлекино», а её муж Максим Галкин прославился тем, что мастерски делает ЭТО с голосами всех звёзд эстрады.", answer: "Пародирует / делает пародии", hints: ["Имитация голоса"], played: false }
+          ]
+        },
+        {
+          name: "🗡 Четвёртый лишний",
+          questions: [
+            { value: 100, type: "normal", text: "Классика со шпагами: Атос, Портос, Арамис... Назовите четвёртого, без которого эта компания не стала бы «Тремя мушкетёрами».", answer: "Д'Артаньян", hints: ["Гасконец"], played: false },
+            { value: 200, type: "normal", text: "У Деда Мороза есть Снегурочка, у Санта-Клауса — олень Рудольф, а на чём летает итальянская старушка Бефана, развозя подарки?", answer: "На метле", hints: ["Как Баба-Яга"], played: false },
+            { value: 300, type: "cat", text: "КОТ В МЕШКЕ! В банде из фильма «Один дома» было два грабителя — Гарри и Марв. Как называлась их банда в первой части фильма?", answer: "Мокрые бандиты", hints: ["Они оставляли воду включённой"], played: false },
+            { value: 400, type: "normal", text: "В сказке «Двенадцать месяцев» падчерица отправилась в зимний лес именно за этими цветами.", answer: "Подснежники", hints: ["Первые весенние цветы"], played: false },
+            { value: 500, type: "normal", text: "Назовите главный враг новогоднего стола, который заставляет ведущего вздрагивать: крошки, жирные отпечатки или фраза «я только поставлю тарелку»?", answer: "Любой из трёх вариантов (+50 за драматичное объяснение)", hints: ["Спросите маму Олю"], played: false }
+          ]
+        },
+        {
+          name: "🎬 Ирония судьбы и швабры",
+          questions: [
+            { value: 100, type: "normal", text: "Как называется наше главное семейное явление, которое работает и как фамилия, и как реакция на идеальную уборку?", answer: "Мурашки (+50 за смешное обоснование)", hints: ["Бегут по коже"], played: false },
+            { value: 200, type: "normal", text: "Какой главный супергеройский навык мамы Оли срабатывает быстрее, чем гости успевают снять ботинки в прихожей?", answer: "Навести идеальный порядок и чистоту", hints: ["Ни одной пылинки!"], played: false },
+            { value: 300, type: "normal", text: "Какой советский фильм 31 декабря включают фоном даже те, кто знает его наизусть, пока режут колбасу?", answer: "«Ирония судьбы, или С лёгким паром!»", hints: ["Женя Лукашин и заливная рыба"], played: false },
+            { value: 400, type: "normal", text: "В каком фильме зелёный волосатый ворчун пытался украсть Рождество, но в итоге растаял?", answer: "«Гринч»", hints: ["Зелёный житель Ктограда"], played: false },
+            { value: 500, type: "normal", text: "Какой предмет Надя из «Иронии судьбы» подарила Ипполиту на Новый год, а он потом пошёл с ним в душ?", answer: "Электробритва", hints: ["Для лица"], played: false }
+          ]
+        },
+        {
+          name: "🍊 Хлём-бум и холодец",
+          questions: [
+            { value: 100, type: "normal", text: "В какой стране на Рождество или Новый год традиционно прячут цельный миндаль или монетку в каше или десерте на удачу?", answer: "Скандинавия (Дания, Швеция) / Германия", hints: ["Северная Европа"], played: false },
+            { value: 200, type: "normal", text: "Фруктовый хлеб в сахарной пудре, который внешне напоминает спелёнутого младенца, родом из какой страны?", answer: "Германия (Штоллен)", hints: ["Немецкая рождественская выпечка"], played: false },
+            { value: 300, type: "normal", text: "В Японии на Новый год едят длинную гречневую лапшу «тосикоси соба». Что с ней категорически нельзя делать при поедании, чтобы не укоротить жизнь?", answer: "Рвать, резать или откусывать", hints: ["Нужно втягивать целиком"], played: false },
+            { value: 400, type: "normal", text: "В Японии 25 декабря главная праздничная очередь выстраивается не за рыбой, а в этот фастфуд со слоганом про полковника.", answer: "KFC", hints: ["Жареная курочка"], played: false },
+            { value: 500, type: "auction", text: "АУКЦИОН! Какой цитрусовый фрукт стал главным ароматом Нового года на постсоветском пространстве?", answer: "Мандарин", hints: ["Оранжевый и легко чистится"], played: false }
+          ]
+        },
+        {
+          name: "❄️ Ёлки-палки, мультик!",
+          questions: [
+            { value: 100, type: "normal", text: "Как звали снеговика из мультфильма «Холодное сердце», который обожал жаркие объятия?", answer: "Олаф", hints: ["Нос-морковка"], played: false },
+            { value: 200, type: "normal", text: "В каком мультфильме кот Матроскин и Шарик наряжали ёлку во дворе старыми вещами с чердака в деревне?", answer: "«Зима в Простоквашино»", hints: ["Дядя Фёдор"], played: false },
+            { value: 300, type: "normal", text: "Из какого мультфильма фраза «Щас спою!» в исполнении объевшегося за праздничным столом волка?", answer: "«Жил-был пёс»", hints: ["«Ты заходи, если что»"], played: false },
+            { value: 400, type: "normal", text: "Сколько разбойников встретила Герда в лесу, когда искала Кая в сказке «Снежная королева»?", answer: "Одна (Маленькая разбойница)", hints: ["Не шайка, а конкретный персонаж"], played: false },
+            { value: 500, type: "normal", text: "В каком советском мультфильме Дед Мороз летом отправляется смотреть на зелёную траву и бабочек?", answer: "«Дед Мороз и лето»", hints: ["Песенка про лето"], played: false }
+          ]
+        }
+      ]
+    },
+    {
+      title: "Раунд 2. Повышение ставок",
+      categories: [
+        {
+          name: "🎵 Угадай мелодию Киркорова",
+          questions: [
+            { value: 200, type: "normal", text: "В этой новогодней песне маленькой зелёной красавице было очень холодно зимой, поэтому её забрали домой.", answer: "«В лесу родилась ёлочка»", hints: ["Классика детских утренников"], played: false },
+            { value: 400, type: "normal", text: "У Филиппа Киркорова в 2018 году цвет настроения стал именно таким, как цвет спелого баклажана.", answer: "Синий", hints: ["Цвет настроения..."], played: false },
+            { value: 600, type: "normal", text: "Какая группа поёт главный российский новогодний хит со словами «Новый год к нам мчится, скоро всё случится»?", answer: "«Дискотека Авария»", hints: ["Дед Мороз в клипе"], played: false },
+            { value: 800, type: "normal", text: "В песне «Пять минут» из фильма «Карнавальная ночь» поётся, что за это время можно сделать очень много, например, помириться тем, кто... что?", answer: "В ссоре / поссорился", hints: ["Людмила Гурченко"], played: false },
+            { value: 1000, type: "auction", text: "АУКЦИОН! Какая шведская группа подарила миру главный хит 1 января — песню «Happy New Year»?", answer: "ABBA", hints: ["Четвёрка из Швеции"], played: false }
+          ]
+        },
+        {
+          name: "🎥 Голливуд и Мосфильм",
+          questions: [
+            { value: 200, type: "normal", text: "Вопрос-ловушка: какой напиток Ипполит назвал «гадостью», стоя в пальто под душем?", answer: "Заливная рыба (это не напиток!)", hints: ["Внимательно читайте вопрос!"], played: false },
+            { value: 400, type: "normal", text: "Как звали мальчика, которого семья дважды забыла дома на Рождество?", answer: "Кевин Маккаллистер", hints: ["«Один дома»"], played: false },
+            { value: 600, type: "normal", text: "В фильме «Гарри Поттер» на рождественский ужин в Хогвартсе подают хлопушки, из которых вылетают живые мыши, шахматы или... что ещё надевают на голову?", answer: "Колпаки / шляпы / адмиральские треуголки", hints: ["Головной убор"], played: false },
+            { value: 800, type: "normal", text: "В каком советском фильме Шурик изобретает машину времени, а в квартиру попадает царь Иван Грозный?", answer: "«Иван Васильевич меняет профессию»", hints: ["Комедия Гайдая"], played: false },
+            { value: 1000, type: "cat", text: "КОТ В МЕШКЕ! В каком фильме 1994 года герой Джима Керри в зелёной маске устраивает безумные танцы в жёлтом костюме?", answer: "«Маска»", hints: ["Собачка Майло"], played: false }
+          ]
+        },
+        {
+          name: "🧑‍💻 С зумерского на человеческий",
+          questions: [
+            { value: 200, type: "normal", text: "Если за столом сказали, что этот салат «имба», его хотят выбросить или просят добавки?", answer: "Просят добавки (имба = нечто крутое)", hints: ["Молодёжный комплимент"], played: false },
+            { value: 400, type: "normal", text: "Что означает слово «кринж», которое испытывает ведущий, когда кто-то не знает элементарный ответ?", answer: "Испанский стыд, неловкость", hints: ["Чувство стыда за другого"], played: false },
+            { value: 600, type: "normal", text: "Семейная математика! Сложите все цифры даты рождения (включая год) и назовите, у кого сумма больше: Мама (27.11.1980), Папа (04.04.1977), Матвей (31.12.2007), Ангелина (18.08.2002)?", answer: "Папа Саша (сумма 32)", hints: ["0+4+0+4+1+9+7+7 = 32"], played: false },
+            { value: 800, type: "normal", text: "Какое слово в интернете используют, когда хотят сказать «вообще пофиг, полный расслабон на диване»?", answer: "Чилл / чиллить", hints: ["От английского chill"], played: false },
+            { value: 1000, type: "normal", text: "СПЕЦВОПРОС! 31 декабря Матвей празднует 19-летие! Во сколько часов и минут он появился на свет?", answer: "Сверяется с мамой Олей! (Запуск фейерверка)", hints: ["Мама Оля точно помнит!"], played: false }
+          ]
+        },
+        {
+          name: "🌍 Странные традиции",
+          questions: [
+            { value: 200, type: "normal", text: "В Испании под бой курантов нужно успеть съесть 12 штук ЭТОГО фрукта, загадывая желание на каждый удар.", answer: "Виноград", hints: ["12 ягодок"], played: false },
+            { value: 400, type: "normal", text: "В Италии в новогоднюю ночь из окон старых кварталов раньше выбрасывали старую мебель и утюги. Зачем?", answer: "Избавиться от старого, освободить место для нового", hints: ["Обновление дома"], played: false },
+            { value: 600, type: "normal", text: "В Эквадоре в полночь сжигают огромные чучела, набитые газетами. Кого или что они символизируют?", answer: "Уходящий старый год и неудачи", hints: ["Прощание с прошлым годом"], played: false },
+            { value: 800, type: "toast", text: "ТОСТ / ФАНТ! Произнести торжественный новогодний тост с максимально серьёзным лицом, вставляя в каждое предложение рабочий сленг (папа — металл/штамповка, мама — медицина/анализы, Матвей — IT/игры, Ангелина — фитнес/продажи)!", answer: "Награда 800 баллов за серьёзное лицо и сленг!", hints: ["Не смеяться!"], played: false },
+            { value: 1000, type: "normal", text: "В Дании в новогоднюю ночь бьют старую посуду о входную дверь друзей. Чем больше осколков утром под дверью, тем... что?", answer: "Больше друзей и счастливее год", hints: ["Показатель популярности"], played: false }
+          ]
+        },
+        {
+          name: "🔎 Детектив у ёлки",
+          questions: [
+            { value: 200, type: "normal", text: "Какой год длится всего один день?", answer: "Новый год", hints: ["Праздник 1 января"], played: false },
+            { value: 400, type: "normal", text: "Кто-то в квартире оставил на свежевытертом столе кружку без подставки. По версии следствия, через сколько секунд это обнаружится, если рядом мама Оля?", answer: "Мгновенно / 0 секунд (+бонус за драму)", hints: ["Быстрее скорости света"], played: false },
+            { value: 600, type: "normal", text: "На столе стояли 3 бокала шампанского. Один выпили. Сколько бокалов осталось на столе?", answer: "3 бокала", hints: ["Бокал же не съели"], played: false },
+            { value: 800, type: "normal", text: "В сказке «Морозко» Настенька на вопрос «Тепло ли тебе, девица?» отвечала «Тепло, Морозушко». А что в реальной жизни ответила бы девушка в минус 20 без шапки?", answer: "Любой смешной ответ! (Бонус от Маэстро)", hints: ["Импровизация!"], played: false },
+            { value: 1000, type: "normal", text: "Сколько раз в году наступает 31 декабря?", answer: "Один раз", hints: ["И в этот день родился Матвей"], played: false }
+          ]
+        }
+      ]
+    },
+    {
+      title: "Раунд 3. Большая игра",
+      categories: [
+        {
+          name: "🏛️ История",
+          questions: [
+            { value: 500, type: "normal", text: "Какой древний город был погребён под пеплом во время извержения Везувия в 79 году нашей эры?", answer: "Помпеи", hints: ["Это произошло на территории современной Италии.", "Город находился недалеко от Неаполя.", "Название начинается на букву «П»."], played: false },
+            { value: 700, type: "normal", text: "Как назывался торговый путь, соединявший Китай со странами Средиземноморья?", answer: "Великий шёлковый путь", hints: ["По нему перевозили товары и технологии.", "По нему в Европу попадала дорогая ткань.", "В названии есть слово «шёлковый»."], played: false },
+            { value: 900, type: "normal", text: "Какой правитель Российской империи отменил крепостное право?", answer: "Александр II", hints: ["Это произошло во второй половине XIX века.", "Его называли царём-освободителем.", "Его имя Александр, а номер II."], played: false },
+            { value: 1200, type: "normal", text: "В каком году началась Первая мировая война?", answer: "1914 год", hints: ["Это начало XX века.", "Это произошло за год до 1915-го.", "Год заканчивается на 14."], played: false },
+            { value: 1500, type: "normal", text: "Как назывался договор, закрепивший условия мира между Германией и победителями после Первой мировой войны?", answer: "Версальский договор", hints: ["Документ подписали после окончания боевых действий.", "Он связан с французским дворцом.", "Название начинается на «Версаль»."], played: false }
+          ]
+        },
+        {
+          name: "🍳 Кулинария и хозяйство",
+          questions: [
+            { value: 500, type: "normal", text: "Как называется французский способ нарезки овощей очень мелкими одинаковыми кубиками?", answer: "Брунуаз", hints: ["Этот термин часто встречается во французской кухне.", "Так нарезают овощи для супов и соусов.", "Слово звучит примерно как «бру»."], played: false },
+            { value: 700, type: "normal", text: "Что добавляют в тесто, чтобы оно становилось пышным благодаря выделению углекислого газа?", answer: "Разрыхлитель теста или сода", hints: ["Это помогает тесту подняться.", "Используется при приготовлении кексов и пирогов.", "Это может быть сода или смесь из пакетика."], played: false },
+            { value: 900, type: "normal", text: "Как называется процесс, при котором сахар при нагревании становится коричневым и приобретает характерный аромат?", answer: "Карамелизация", hints: ["Этот процесс используют при приготовлении десертов.", "В результате получается карамель.", "Название начинается на «карам»."], played: false },
+            { value: 1200, type: "normal", text: "Как называется способ приготовления мяса или овощей в небольшом количестве жидкости под крышкой на медленном огне?", answer: "Тушение", hints: ["Это не жарка и не обычная варка.", "Так часто готовят мясо с овощами в кастрюле.", "Вспомните выражение «тушёное мясо»."], played: false },
+            { value: 1500, type: "normal", text: "Почему при добавлении соли в нарезанные баклажаны из них начинает выделяться жидкость?", answer: "Осмос", hints: ["Работает физический процесс движения воды через клеточные оболочки.", "Соль помогает вытягивать влагу из овощей.", "Процесс называется «осмос»."], played: false }
+          ]
+        },
+        {
+          name: "🎬 Музыка и кино",
+          questions: [
+            { value: 500, type: "normal", text: "Как называется фильм, за который Леонардо Ди Каприо получил первый «Оскар» за главную мужскую роль?", answer: "«Выживший» / «Ревенант»", hints: ["Фильм вышел в 2015 году.", "Главный герой выживает в суровой зимней природе.", "В фильме есть знаменитая сцена с медведем."], played: false },
+            { value: 700, type: "normal", text: "Какая музыкальная группа исполнила знаменитую песню Bohemian Rhapsody?", answer: "Queen", hints: ["Это британская рок-группа.", "Её вокалистом был Фредди Меркьюри.", "Название начинается на Q."], played: false },
+            { value: 900, type: "normal", text: "Как называется фильм Кристофера Нолана, в котором главный герой путешествует между снами и реальностью?", answer: "«Начало» / Inception", hints: ["Герои проникают в чужие сны.", "В фильме есть знаменитый вращающийся волчок.", "Сюжет связан с внедрением идеи в чужое сознание."], played: false },
+            { value: 1200, type: "normal", text: "Кто написал музыку к балету «Лебединое озеро»?", answer: "Пётр Ильич Чайковский", hints: ["Это русский композитор XIX века.", "Он также написал «Щелкунчика» и «Спящую красавицу».", "Фамилия начинается на «Чай»."], played: false },
+            { value: 1500, type: "normal", text: "Какой фильм стал первым, получившим 11 премий «Оскар»?", answer: "«Титаник»", hints: ["Это историческая картина.", "Сюжет связан с затонувшим океанским лайнером.", "Главные роли сыграли Ди Каприо и Кейт Уинслет."], played: false }
+          ]
+        },
+        {
+          name: "🐔 Деревня, огород и животные",
+          questions: [
+            { value: 500, type: "normal", text: "Как называется процесс, при котором курица регулярно переворачивает яйца во время высиживания?", answer: "Поворот яиц", hints: ["Это необходимо для нормального развития зародыша.", "Так обеспечивается равномерный прогрев яиц.", "Что курица делает с яйцами в гнезде."], played: false },
+            { value: 700, type: "normal", text: "Как называется орган птиц, в котором пища перетирается с помощью мелких камешков?", answer: "Мускульный желудок", hints: ["Он относится к пищеварительной системе.", "В нём работают сильные мышцы.", "Его называют желудком-жерновом."], played: false },
+            { value: 900, type: "normal", text: "Какое растение часто используют в качестве сидерата для обогащения почвы азотом?", answer: "Люпин (или клевер / бобовые)", hints: ["Оно относится к семейству бобовых.", "На его корнях живут бактерии, накапливающие азот.", "Название начинается на «лю»."], played: false },
+            { value: 1200, type: "normal", text: "Почему нежелательно каждый год сажать картофель на одном и том же месте?", answer: "Истощается почва, накапливаются вредители и болезни", hints: ["Дело не только в количестве урожая.", "В почве накапливаются вредители и болезни.", "Поэтому культуры рекомендуют чередовать."], played: false },
+            { value: 1500, type: "normal", text: "Как называется чередование сельскохозяйственных культур на одном участке по годам?", answer: "Севооборот", hints: ["Это важный приём в земледелии.", "Помогает сохранять плодородие почвы.", "Слово начинается на «сево»."], played: false }
+          ]
+        },
+        {
+          name: "🌍 География и наука",
+          questions: [
+            { value: 500, type: "normal", text: "Какое море не имеет берегов и ограничено океаническими течениями?", answer: "Саргассово море", hints: ["Оно находится в Атлантическом океане.", "Его границы образуют океанические течения.", "Название начинается на «Сар»."], played: false },
+            { value: 700, type: "normal", text: "Как называется самая глубокая известная точка Мирового океана?", answer: "Бездна Челленджера", hints: ["Она находится в Тихом океане.", "Расположена в Марианской впадине.", "Название начинается на «Бездна Ч»."], played: false },
+            { value: 900, type: "normal", text: "Какой химический элемент обозначается символом W?", answer: "Вольфрам", hints: ["Это металл.", "Его используют при изготовлении твёрдых сплавов.", "Название начинается на «воль»."], played: false },
+            { value: 1200, type: "normal", text: "Как называется граница между земной корой и мантией?", answer: "Граница Мохоровичича", hints: ["Она названа в честь учёного.", "Учёный был хорватским сейсмологом.", "Фамилия начинается на «Мохоро»."], played: false },
+            { value: 1500, type: "normal", text: "Какая планета имеет самый короткий период вращения вокруг своей оси?", answer: "Юпитер", hints: ["Это газовый гигант.", "На ней находится Большое красное пятно.", "Самая большая планета Солнечной системы."], played: false }
+          ]
+        },
+        {
+          name: "🧠 Логика и общие знания",
+          questions: [
+            { value: 500, type: "normal", text: "У двух отцов и двух сыновей было три яблока. Каждый получил по одному. Как это возможно?", answer: "Дедушка, отец и сын", hints: ["Людей меньше, чем кажется.", "Один человек одновременно сын и отец.", "Три поколения одной семьи."], played: false },
+            { value: 700, type: "normal", text: "Какое число становится больше, если перевернуть его вверх ногами?", answer: "6", hints: ["Это однозначное число.", "После переворота превращается в другое число.", "Шестёрка превращается в девятку."], played: false },
+            { value: 900, type: "normal", text: "В комнате горели пять свечей. Две из них потушили. Сколько свечей останется, если остальные полностью сгорят?", answer: "Две", hints: ["Какие свечи перестанут уменьшаться?", "Потушенные свечи больше не горят.", "Останутся две потушенные свечи."], played: false },
+            { value: 1200, type: "normal", text: "У человека десять пальцев на руках. Сколько пальцев на десяти руках?", answer: "50", hints: ["Не путайте количество рук с количеством людей.", "На каждой руке по пять пальцев.", "Умножьте 10 на 5."], played: false },
+            { value: 1500, type: "normal", text: "Часы отбивают шесть ударов за пять секунд. За сколько секунд они отобьют двенадцать ударов, если интервалы одинаковые?", answer: "11 секунд", hints: ["Нужно считать промежутки между ударами.", "Между шестью ударами пять промежутков.", "Между двенадцатью ударами одиннадцать промежутков."], played: false }
+          ]
+        },
+        {
+          name: "🎨 Искусство и литература",
+          questions: [
+            { value: 500, type: "normal", text: "Как называется направление живописи, представителем которого был Клод Моне?", answer: "Импрессионизм", hints: ["Художников интересовали свет и мгновенное впечатление.", "Картина Моне «Впечатление. Восходящее солнце».", "Слово начинается на «импрес»."], played: false },
+            { value: 700, type: "normal", text: "Кто написал роман «Мастер и Маргарита»?", answer: "Михаил Булгаков", hints: ["Русский писатель XX века.", "Среди персонажей есть Воланд и кот Бегемот.", "Фамилия начинается на «Бул»."], played: false },
+            { value: 900, type: "normal", text: "Кто написал «Лунную сонату»?", answer: "Людвиг ван Бетховен", hints: ["Немецкий композитор.", "Продолжал сочинять музыку после потери слуха.", "Фамилия начинается на «Бет»."], played: false },
+            { value: 1200, type: "normal", text: "Как называется литературный приём, когда неодушевлённым предметам приписывают человеческие качества?", answer: "Олицетворение", hints: ["Например, «ветер шепчет».", "Неживой предмет становится живым.", "Слово начинается на «олицет»."], played: false },
+            { value: 1500, type: "normal", text: "Кто написал картину «Постоянство памяти» с изображением плавящихся часов?", answer: "Сальвадор Дали", hints: ["Художник родился в Испании.", "Представитель сюрреализма.", "Фамилия начинается на «Д»."], played: false }
+          ]
+        },
+        {
+          name: "😂 Загадки с подвохом (Блиц)",
+          questions: [
+            { value: 500, type: "normal", text: "Загадка 1: Что становится мокрым, пока сушит?", answer: "Полотенце", hints: ["Висит в ванной"], played: false },
+            { value: 500, type: "normal", text: "Загадка 2: Чем больше из неё берёшь, тем больше она становится. Что это?", answer: "Яма", hints: ["Её копают лопатой"], played: false },
+            { value: 500, type: "normal", text: "Загадка 3: У какого месяца 28 дней?", answer: "У каждого месяца", hints: ["Не только у февраля"], played: false },
+            { value: 500, type: "normal", text: "Загадка 4: Мужчина ехал без фар по тёмной улице. Фонари не горели, луны не было. Как он увидел чёрную кошку?", answer: "Было светло (днём)", hints: ["Время суток!"], played: false },
+            { value: 500, type: "normal", text: "Загадка 5: Что можно сломать, даже ни разу не прикоснувшись?", answer: "Обещание", hints: ["Слова"], played: false },
+            { value: 500, type: "normal", text: "Загадка 6: Что принадлежит тебе, но другие пользуются этим чаще, чем ты?", answer: "Твоё имя", hints: ["Тебя так зовут"], played: false },
+            { value: 500, type: "normal", text: "Загадка 7: Какой рукой лучше размешивать чай?", answer: "Ложкой", hints: ["Не рукой"], played: false },
+            { value: 500, type: "normal", text: "Загадка 8: Что можно увидеть с закрытыми глазами?", answer: "Сон", hints: ["Ночью"], played: false },
+            { value: 500, type: "normal", text: "Загадка 9: Что идёт из города в город, но никогда не двигается?", answer: "Дорога", hints: ["Асфальт"], played: false },
+            { value: 500, type: "normal", text: "Загадка 10: На столе лежали три яблока. Ты взял два. Сколько яблок у тебя?", answer: "Два яблока", hints: ["Сколько взял, столько и у тебя"], played: false },
+            { value: 500, type: "normal", text: "Загадка 11: Что всегда находится перед нами, но мы не можем этого увидеть?", answer: "Будущее", hints: ["Завтрашний день"], played: false }
+          ]
+        }
+      ]
+    }
+  ],
+  finalTopics: [
+    { topic: "📺 Тайны советского телеэкрана", question: "В фильме «Чародеи» герои поют песню про три белых коня. Назовите имена всех трёх коней.", answer: "Декабрь, Январь и Февраль" },
+    { topic: "🏖 Зимняя география", question: "В какой стране Новый год встречают в разгар лета на пляже, а Санта-Клаус может приплыть на сёрфе?", answer: "Австралия" },
+    { topic: "🍽 Новогодний стол без границ", question: "Какую птицу изначально добавлял в свой салат Люсьен Оливье в XIX веке вместо современной курицы и колбасы?", answer: "Рябчики" },
+    { topic: "🪄 Магия и кино", question: "Какой волшебный подарок получил Гарри Поттер на своё первое Рождество в Хогвартсе от тайного доброжелателя?", answer: "Мантия-невидимка" },
+    { topic: "🎤 Блиц от маэстро", question: "Какое слово в русском языке одновременно означает и главного зимнего волшебника, и состояние, когда по коже бегут «мурашки»?", answer: "Мороз" }
+  ],
+  familyTasks: [
+    "Произнести тост, глядя с максимально серьёзным лицом на Маму Олю!",
+    "Изобразить без слов, как Папа Саша чинит что-то невероятно сложное!",
+    "Поздравить Матвея с 19-летием в стиле оперного певца Николая Баскова!",
+    "Сделать идеальную походку суперзвезды как Филипп Киркоров в перьях!",
+    "Назвать 3 причины, почему именно семья Мурашек — лучшая команда года!"
+  ]
+};
+
+const MAESTRO_LINES = {
+  select: [
+    "О-о-о! Интересный выбор! Посмотрим, насколько далеко заведёт вас эта уверенность!",
+    "Ставки сделаны, господа! Назад дороги нет!",
+    "Так-так-так. Кто-то явно пришёл за лёгкими баллами!",
+    "Открываем эту загадочную дверцу!",
+    "Интересно, кто сегодня пожалеет о своём выборе?"
+  ],
+  correct: [
+    "БРАВО! Вот это я понимаю! Знания, интеллект, красота! Всё в одном человеке!",
+    "В яблочко! Забирайте свои заслуженные баллы!",
+    "Маэстро аплодирует стоя!",
+    "Вот ради таких моментов я и выхожу на эту сцену!",
+    "Неожиданно! Я даже немного испугался!"
+  ],
+  wrong: [
+    "Ох... Как бы это помягче... Нет! Это совершенно не тот ответ!",
+    "Это было смело. Неправильно, но смело!",
+    "Минус баллы, плюс жизненный опыт!",
+    "Зал, поддержим игрока. Ошибаться можно, сдаваться нельзя!",
+    "Я бы тоже так ответил. Если бы хотел проиграть!"
+  ],
+  thinking: [
+    "Мы никуда не торопимся. Новый год ведь только раз в году… Хотя некоторые ответы, похоже, тоже.",
+    "Семейный совет продолжается. Просим не забывать, что у нас всё-таки игра.",
+    "Так, я вижу, мыслительный процесс запущен. Просьба не отключать питание.",
+    "Подсказка: ответ существует. Я проверял.",
+    "Уважаемые знатоки, микрофоны включены, мозги тоже желательно."
+  ],
+  personal: {
+    "Ангелина": "Ангелина! Контроль ситуации включён. А контроль над баллами?",
+    "Матвей": "Именинник, мы ждём от тебя чудес! Девятнадцать лет — пора отвечать за свои решения!",
+    "Мама Оля": "Мама Оля, сейчас будет проверка. И я уверен, проверять будут не только ответ!",
+    "Папа Саша": "Папа Саша, не подводите семейную сборную. Ваша репутация на кону!",
+    "Бабушка Лида": "Бабушка Лида! Опыт против молодости. Молодёжь, приготовьтесь!"
+  }
+};
+
+/* ================= СОСТОЯНИЕ И ДВОЙНАЯ СИНХРОНИЗАЦИЯ ================= */
+const params = new URLSearchParams(window.location.search);
+const isTV = params.get('tv') === '1';
+let roomCode = (params.get('room') || localStorage.getItem('svoyak_room_code') || 'MURASHKI').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'MURASHKI';
+
+const channel = new BroadcastChannel('svoyak_murashki_channel');
+let peer = null;
+let tvConnections = [];
+let tvHostConn = null;
+
+let state = {
+  data: JSON.parse(JSON.stringify(DEFAULT_DATA)),
+  currentRound: 0,
+  activeQ: null,
+  revealedHintsCount: 0,
+  selectedPlayerId: null,
+  blockedPlayers: [],
+  timerValue: 0,
+  timerRunning: false,
+  history: [],
+  finalSelectedIdx: 0,
+  lastSpeech: "",
+  usedLines: []
+};
+
+let timerInterval = null;
+let audioCtx = null;
+let bgMusicInterval = null;
+let isBgPlaying = false;
+let currentAiAudio = null;
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getStateSnapshot() {
+  return {
+    data: state.data,
+    currentRound: state.currentRound,
+    activeQ: state.activeQ,
+    revealedHintsCount: state.revealedHintsCount,
+    selectedPlayerId: state.selectedPlayerId,
+    blockedPlayers: state.blockedPlayers,
+    timerValue: state.timerValue,
+    finalSelectedIdx: state.finalSelectedIdx
+  };
+}
+
+/* ================= PEERJS (СЕТЬ: ТЕЛЕФОН ↔ ТЕЛЕВИЗОР) ================= */
+function getHostPeerId() {
+  return `svoyak-murashki-host-${roomCode}`;
+}
+
+function updateHostSyncUI() {
+  if (isTV) return;
+  const dot = document.getElementById('host-sync-dot');
+  const txt = document.getElementById('host-sync-text');
+  const activeCount = tvConnections.filter(c => c.open).length;
+  if (activeCount > 0) {
+    dot.classList.add('ok');
+    txt.textContent = `Подключено ТВ: ${activeCount} (код: ${roomCode})`;
+  } else {
+    dot.classList.remove('ok');
+    txt.textContent = `Ожидаем ТВ (код: ${roomCode})`;
+  }
+}
+
+function initPeerHost() {
+  if (typeof Peer === 'undefined') return;
+  if (peer) { try { peer.destroy(); } catch (e) {} }
+  tvConnections = [];
+  peer = new Peer(getHostPeerId());
+  peer.on('open', () => updateHostSyncUI());
+  peer.on('connection', conn => {
+    tvConnections.push(conn);
+    conn.on('open', () => {
+      updateHostSyncUI();
+      conn.send({ action: 'render_all', payload: {}, stateSnapshot: getStateSnapshot() });
+    });
+    conn.on('close', () => {
+      tvConnections = tvConnections.filter(c => c !== conn);
+      updateHostSyncUI();
+    });
+  });
+  peer.on('error', err => {
+    console.warn('PeerJS Host error:', err.type);
+    updateHostSyncUI();
+  });
+}
+
+function initPeerTV() {
+  if (typeof Peer === 'undefined') return;
+  const pill = document.getElementById('tv-conn-pill');
+  peer = new Peer();
+  peer.on('open', () => {
+    const conn = peer.connect(getHostPeerId(), { reliable: true });
+    tvHostConn = conn;
+    conn.on('open', () => {
+      if (pill) { pill.textContent = `🟢 ТВ подключён (${roomCode})`; pill.classList.add('connected'); }
+    });
+    conn.on('data', msg => {
+      if (msg.stateSnapshot) Object.assign(state, msg.stateSnapshot);
+      handleTVMessage(msg.action, msg.payload || {});
+    });
+    conn.on('close', () => {
+      if (pill) { pill.textContent = `🟡 Переподключение...`; pill.classList.remove('connected'); }
+      setTimeout(initPeerTV, 2500);
+    });
+  });
+  peer.on('error', () => {
+    if (pill) { pill.textContent = `⏳ Жду пульт (${roomCode})`; pill.classList.remove('connected'); }
+    setTimeout(initPeerTV, 3000);
+  });
+}
+
+function updateRoomCode(val) {
+  roomCode = (val || 'MURASHKI').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'MURASHKI';
+  document.getElementById('room-code-input').value = roomCode;
+  localStorage.setItem('svoyak_room_code', roomCode);
+  initPeerHost();
+}
+
+function copyTVLink() {
+  const base = window.location.href.split('?')[0];
+  const url = `${base}?tv=1&room=${encodeURIComponent(roomCode)}`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => alert(`Ссылка для ТВ скопирована!\nОткрой её на телевизоре (или ноутбуке у ТВ):\n\n${url}`));
+  } else {
+    prompt("Скопируй ссылку для телевизора:", url);
+  }
+}
+
+/* ================= INDEXED DB (СОХРАНЕНИЕ И КЭШ НЕЙРО-ГОЛОСА) ================= */
+const DB_NAME = "SvoyakMurashkiFullDB";
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains("saves")) db.createObjectStore("saves");
+      if (!db.objectStoreNames.contains("tts_cache")) db.createObjectStore("tts_cache");
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e);
+  });
+}
+
+async function saveStateDB() {
+  if (isTV) return;
+  try {
+    const db = await openDB();
+    const tx = db.transaction("saves", "readwrite");
+    tx.objectStore("saves").put({
+      data: state.data,
+      currentRound: state.currentRound,
+      history: state.history
+    }, "autosave");
+  } catch (e) { console.error(e); }
+}
+
+async function loadStateDB() {
+  try {
+    const db = await openDB();
+    return new Promise(resolve => {
+      const tx = db.transaction("saves", "readonly");
+      const req = tx.objectStore("saves").get("autosave");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+
+async function getCachedTts(key) {
+  try {
+    const db = await openDB();
+    return new Promise(resolve => {
+      const tx = db.transaction("tts_cache", "readonly");
+      const req = tx.objectStore("tts_cache").get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+
+async function setCachedTts(key, blob) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction("tts_cache", "readwrite");
+    tx.objectStore("tts_cache").put(blob, key);
+  } catch (e) {}
+}
+
+function syncToTV(action, payload = {}) {
+  saveStateDB();
+  const packet = { action, payload, stateSnapshot: getStateSnapshot() };
+  // 1) Локальная синхронизация (два окна в одном браузере)
+  channel.postMessage(packet);
+  // 2) Сетевая синхронизация (телефон ↔ телевизор)
+  tvConnections.forEach(conn => {
+    if (conn.open) {
+      try { conn.send(packet); } catch (e) {}
+    }
+  });
+}
+
+channel.onmessage = (e) => {
+  const { action, payload, stateSnapshot } = e.data;
+  if (isTV) {
+    if (stateSnapshot) Object.assign(state, stateSnapshot);
+    handleTVMessage(action, payload);
+  }
+};
+
+/* ================= ЗВУКИ И НЕЙРОСЕТЕВОЙ ГОЛОС МАЭСТРО ================= */
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.25) {
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + duration);
+}
+
+function playSfx(type) {
+  if (type === 'select') { playTone(523, 0.15, 'triangle', 0); playTone(784, 0.25, 'triangle', 0.1); }
+  if (type === 'correct' || type === 'fanfare') {
+    [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.35, 'triangle', i * 0.1, 0.3));
+  }
+  if (type === 'wrong') {
+    playTone(300, 0.25, 'sawtooth', 0, 0.25);
+    playTone(220, 0.45, 'sawtooth', 0.2, 0.25);
+  }
+  if (type === 'tick') { playTone(900, 0.06, 'square', 0, 0.15); }
+  if (type === 'timeup') { playTone(180, 0.6, 'sawtooth', 0, 0.35); }
+  if (type === 'cat') { playTone(600, 0.15, 'sine', 0); playTone(850, 0.25, 'sine', 0.12); playTone(500, 0.3, 'sine', 0.3); }
+  if (type === 'auction') { playTone(150, 0.15, 'square', 0, 0.4); playTone(150, 0.15, 'square', 0.25, 0.4); }
+  if (type === 'applause' || type === 'drum') {
+    for (let i = 0; i < 12; i++) playTone(120 + Math.random() * 400, 0.08, 'triangle', i * 0.05, 0.15);
+  }
+  if (type === 'laugh') {
+    [400, 350, 380, 320, 340].forEach((f, i) => playTone(f, 0.12, 'sine', i * 0.11, 0.2));
+  }
+}
+
+function toggleBgMusic() {
+  if (isBgPlaying) { clearInterval(bgMusicInterval); isBgPlaying = false; return; }
+  isBgPlaying = true;
+  const notes = [330, 330, 330, 330, 330, 330, 330, 392, 261, 293, 330];
+  let idx = 0;
+  bgMusicInterval = setInterval(() => {
+    playTone(notes[idx % notes.length], 0.25, 'sine', 0, 0.05);
+    idx++;
+  }, 450);
+}
+
+function loadCustomBgAudio(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const audio = document.getElementById('custom-bg-audio');
+  audio.src = URL.createObjectURL(file);
+  audio.classList.remove('hidden');
+  audio.play();
+}
+
+function saveTtsConfig() {
+  localStorage.setItem('svoyak_tts_provider', document.getElementById('tts-provider').value);
+  localStorage.setItem('svoyak_tts_key', document.getElementById('tts-api-key').value);
+  localStorage.setItem('svoyak_tts_voice', document.getElementById('tts-voice-id').value);
+}
+
+function loadTtsConfig() {
+  if (isTV) return;
+  document.getElementById('tts-provider').value = localStorage.getItem('svoyak_tts_provider') || 'browser';
+  document.getElementById('tts-api-key').value = localStorage.getItem('svoyak_tts_key') || '';
+  document.getElementById('tts-voice-id').value = localStorage.getItem('svoyak_tts_voice') || 'pNInz6obpgDQGcFmaJgB';
+}
+
+function populateVoices() {
+  const sel = document.getElementById('m-voice-select');
+  if (!sel || !('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('ru') || v.lang.includes('en'));
+  sel.innerHTML = voices.map((v, i) => `<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+}
+if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = populateVoices;
+
+function stopAllSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (currentAiAudio) { currentAiAudio.pause(); currentAiAudio = null; }
+}
+
+async function maestroSpeak(text) {
+  state.lastSpeech = text;
+  syncToTV('subtitle', { text });
+  if (isTV) return;
+
+  const enabled = document.getElementById('m-voice-enabled')?.checked;
+  if (!enabled) return;
+
+  stopAllSpeech();
+  const provider = document.getElementById('tts-provider')?.value || 'browser';
+  const apiKey = document.getElementById('tts-api-key')?.value?.trim();
+  const vol = parseFloat(document.getElementById('m-vol')?.value || 1);
+  const rate = parseFloat(document.getElementById('m-rate')?.value || 1.05);
+
+  if (provider === 'puter') {
+    try {
+      if (typeof puter === 'undefined' || !puter.ai?.txt2speech) {
+        throw new Error("Скрипт Puter.js не загрузился");
+      }
+      document.getElementById('tts-badge').textContent = "⏳ Генерация Puter AI...";
+      const audio = await puter.ai.txt2speech(text, "ru-RU");
+      audio.volume = vol;
+      audio.playbackRate = rate;
+      currentAiAudio = audio;
+      document.getElementById('tts-badge').textContent = "● Puter AI активен";
+      await audio.play();
+      return;
+    } catch (err) {
+      console.warn("Puter TTS недоступен, переход на голос браузера:", err);
+      document.getElementById('tts-badge').textContent = "● Резервный голос браузера";
+    }
+  }
+
+  if (provider !== 'browser' && provider !== 'puter' && apiKey) {
+    try {
+      const cacheKey = `${provider}_${text}`;
+      let audioBlob = await getCachedTts(cacheKey);
+
+      if (!audioBlob) {
+        document.getElementById('tts-badge').textContent = "⏳ Генерация нейро-голоса...";
+        if (provider === 'openai') {
+          const res = await fetch('https://api.openai.com/v1/audio/speech', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ model: 'tts-1', input: text, voice: 'onyx', speed: rate })
+          });
+          if (!res.ok) throw new Error("OpenAI TTS Error");
+          audioBlob = await res.blob();
+        } else if (provider === 'elevenlabs') {
+          const voiceId = document.getElementById('tts-voice-id')?.value?.trim() || 'pNInz6obpgDQGcFmaJgB';
+          const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+            method: 'POST',
+            headers: {
+              'xi-api-key': apiKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' })
+          });
+          if (!res.ok) throw new Error("ElevenLabs TTS Error");
+          audioBlob = await res.blob();
+        }
+        if (audioBlob) await setCachedTts(cacheKey, audioBlob);
+      }
+
+      if (audioBlob) {
+        document.getElementById('tts-badge').textContent = "● Нейро-голос активен";
+        currentAiAudio = new Audio(URL.createObjectURL(audioBlob));
+        currentAiAudio.volume = vol;
+        await currentAiAudio.play();
+        return;
+      }
+    } catch (err) {
+      console.warn("AI TTS недоступен, переход на голос браузера:", err);
+      document.getElementById('tts-badge').textContent = "● Резервный голос браузера";
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('ru') || v.lang.includes('en'));
+    const selIdx = parseInt(document.getElementById('m-voice-select')?.value || 0, 10);
+    if (voices[selIdx]) utter.voice = voices[selIdx];
+    utter.rate = rate;
+    utter.volume = vol;
+    utter.pitch = 0.88;
+    window.speechSynthesis.speak(utter);
+  }
+}
+
+function repeatLastSpeech() {
+  if (state.lastSpeech) maestroSpeak(state.lastSpeech);
+}
+
+function maestroSpeakEvent(category) {
+  const list = MAESTRO_LINES[category] || [];
+  if (!list.length) return;
+  const available = list.filter(l => !state.usedLines.includes(l));
+  const pool = available.length ? available : list;
+  const line = pool[Math.floor(Math.random() * pool.length)];
+  state.usedLines.push(line);
+  if (state.usedLines.length > 15) state.usedLines.shift();
+  maestroSpeak(line);
+}
+
+/* ================= ЛОГИКА ВЕДУЩЕГО ================= */
+function openTVWindow() {
+  const base = window.location.pathname;
+  window.open(`${base}?tv=1&room=${encodeURIComponent(roomCode)}`, 'SvoyakTV', 'width=1280,height=720');
+  setTimeout(() => syncToTV('render_all'), 700);
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById('tab-' + tabId).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (tabId === 'players') renderPlayersEditor();
+  if (tabId === 'editor') renderEditor();
+  if (tabId === 'final') renderFinalHost();
+}
+
+function setRound(idx) {
+  state.currentRound = idx;
+  state.activeQ = null;
+  document.getElementById('host-active-q').classList.add('hidden');
+  renderHostBoard();
+  syncToTV('round_change');
+  maestroSpeak(`Внимание! Переходим к этапу: ${state.data.rounds[idx].title}!`);
+}
+
+function renderHostBoard() {
+  const board = document.getElementById('host-board');
+  const round = state.data.rounds[state.currentRound];
+  board.innerHTML = round.categories.map((cat, cIdx) => `
+    <div class="host-board-row">
+      <div class="host-cat">${esc(cat.name)}</div>
+      ${cat.questions.map((q, qIdx) => `
+        <button class="host-cell ${q.played ? 'played' : ''} ${q.type !== 'normal' ? 'special-cat' : ''}"
+          onclick="selectQuestion(${cIdx}, ${qIdx})">
+          ${q.value}${q.type === 'cat' ? ' 🐈' : q.type === 'auction' ? ' 🔨' : q.type === 'toast' ? ' 🥂' : ''}
+        </button>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function renderHostPlayers() {
+  const list = document.getElementById('host-players-list');
+  const activePlayers = state.data.players.filter(p => p.active);
+  list.innerHTML = activePlayers.map((p, idx) => `
+    <div class="host-player-row ${state.selectedPlayerId === p.id ? 'active' : ''}">
+      <div style="cursor:pointer; flex:1;" onclick="selectPlayer(${p.id})">
+        <span style="color:#999;">[${idx === 9 ? 0 : idx + 1}]</span>
+        <strong>${esc(p.name)}</strong>
+        ${state.blockedPlayers.includes(p.id) ? '<span style="color:#e74c3c; font-size:0.75rem;">(блок)</span>' : ''}
+      </div>
+      <button class="btn btn-danger" style="padding:4px 8px; font-size:0.78rem;" onclick="adjustScore(${p.id}, -100)">-100</button>
+      <strong class="gold-text" style="min-width:48px; text-align:center;">${p.score}</strong>
+      <button class="btn btn-ok" style="padding:4px 8px; font-size:0.78rem;" onclick="adjustScore(${p.id}, 100)">+100</button>
+    </div>
+  `).join('');
+}
+
+function selectPlayer(id) {
+  state.selectedPlayerId = id;
+  const p = state.data.players.find(x => x.id === id);
+  document.getElementById('hq-responder-name').textContent = p ? p.name : 'Не выбран';
+  renderHostPlayers();
+  syncToTV('render_all');
+  if (p && MAESTRO_LINES.personal[p.name] && Math.random() > 0.45) {
+    maestroSpeak(MAESTRO_LINES.personal[p.name]);
+  }
+}
+
+function selectQuestion(cIdx, qIdx) {
+  const round = state.data.rounds[state.currentRound];
+  const cat = round.categories[cIdx];
+  const q = cat.questions[qIdx];
+  delete q.customValue;
+  state.activeQ = { rIdx: state.currentRound, cIdx, qIdx };
+  state.revealedHintsCount = 0;
+  state.blockedPlayers = [];
+
+  const hintsArr = q.hints || (q.hint ? [q.hint] : []);
+  document.getElementById('host-active-q').classList.remove('hidden');
+  document.getElementById('hq-meta').textContent = `${cat.name} • ${q.value} баллов`;
+  document.getElementById('hq-type').textContent =
+    q.type === 'cat' ? '🐈 КОТ В МЕШКЕ' :
+    q.type === 'auction' ? '🔨 АУКЦИОН' :
+    q.type === 'toast' ? '🥂 ТОСТ / ФАНТ' : 'Обычный вопрос';
+  document.getElementById('hq-text').textContent = q.text;
+  document.getElementById('hq-answer').textContent = q.answer;
+  document.getElementById('hq-hints-box').innerHTML = hintsArr.map((h, i) => `<div>Подсказка ${i + 1}: ${esc(h)}</div>`).join('');
+  document.getElementById('btn-next-hint').textContent = `💡 Подсказка (0/${hintsArr.length})`;
+
+  const specBox = document.getElementById('hq-special-controls');
+  specBox.innerHTML = '';
+  if (q.type === 'auction') {
+    specBox.innerHTML = `Ставка аукциона: <input type="number" id="auction-bid" class="input-dark" value="${q.value}" step="50" style="width:100px;"> <button class="btn btn-gold" onclick="applyAuctionBid()">Применить</button>`;
+    playSfx('auction');
+    maestroSpeak("Внимание! На сцене настоящий аукцион! Кто даст больше баллов за право ответа?");
+  } else if (q.type === 'cat') {
+    playSfx('cat');
+    maestroSpeak("МЯУ! Это кот в мешке! Игрок обязан передать вопрос любому сопернику!");
+  } else {
+    playSfx('select');
+    maestroSpeakEvent('select');
+  }
+  syncToTV('open_question');
+}
+
+function applyAuctionBid() {
+  const bid = parseInt(document.getElementById('auction-bid')?.value || 0, 10);
+  if (!state.activeQ) return;
+  const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+  q.customValue = bid;
+  document.getElementById('hq-meta').textContent = `${state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].name} • ${q.value} баллов (Ставка: ${bid})`;
+  maestroSpeak(`Продано за ${bid} баллов!`);
+  syncToTV('open_question');
+}
+
+function revealNextHint() {
+  if (!state.activeQ) return;
+  const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+  const hintsArr = q.hints || (q.hint ? [q.hint] : []);
+  if (state.revealedHintsCount < hintsArr.length) {
+    state.revealedHintsCount++;
+    const currentHint = hintsArr[state.revealedHintsCount - 1];
+    document.getElementById('btn-next-hint').textContent = `💡 Подсказка (${state.revealedHintsCount}/${hintsArr.length})`;
+    maestroSpeak(`Подсказка номер ${state.revealedHintsCount}: ${currentHint}`);
+    syncToTV('show_hint');
+  }
+}
+
+function revealAnswerOnTV() {
+  syncToTV('reveal_answer');
+  if (state.activeQ) {
+    const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+    maestroSpeak(`Правильный ответ: ${q.answer}`);
+  }
+}
+
+function closeQuestion(markPlayed = true) {
+  if (state.activeQ) {
+    const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+    if (markPlayed) q.played = true;
+    delete q.customValue;
+  }
+  stopTimer();
+  state.activeQ = null;
+  document.getElementById('host-active-q').classList.add('hidden');
+  renderHostBoard();
+  syncToTV('close_question');
+}
+
+function judgeAnswer(isCorrect) {
+  if (!state.activeQ) return alert("Нет активного вопроса!");
+  if (!state.selectedPlayerId) return alert("Сначала выберите отвечающего игрока (или нажмите 1-0)!");
+  const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+  const pts = q.customValue || q.value;
+  const p = state.data.players.find(x => x.id === state.selectedPlayerId);
+  if (!p) return;
+
+  if (isCorrect) {
+    adjustScore(p.id, pts, `Верный ответ (+${pts})`);
+    playSfx('correct');
+    maestroSpeakEvent('correct');
+    syncToTV('correct_fx');
+    revealAnswerOnTV();
+    setTimeout(() => closeQuestion(true), 2500);
+  } else {
+    adjustScore(p.id, -pts, `Ошибка (-${pts})`);
+    if (!state.blockedPlayers.includes(p.id)) state.blockedPlayers.push(p.id);
+    playSfx('wrong');
+    maestroSpeakEvent('wrong');
+    syncToTV('wrong_fx');
+    renderHostPlayers();
+
+    const hintsArr = q.hints || (q.hint ? [q.hint] : []);
+    if (state.currentRound === 2 && state.revealedHintsCount < hintsArr.length) {
+      setTimeout(() => revealNextHint(), 1600);
+    }
+  }
+}
+
+function giveBonus(amount) {
+  if (!state.selectedPlayerId) return alert("Выберите игрока!");
+  adjustScore(state.selectedPlayerId, amount, `Бонус Маэстро (+${amount})`);
+  playSfx('fanfare');
+  maestroSpeak(`Браво за артистизм! Плюс ${amount} бонусных баллов!`);
+  syncToTV('correct_fx');
+}
+
+function adjustScore(playerId, delta, reason = "Ручная правка") {
+  const p = state.data.players.find(x => x.id === playerId);
+  if (!p) return;
+  state.history.push({ playerId, delta, reason, time: new Date().toLocaleTimeString() });
+  p.score += delta;
+  renderHostPlayers();
+  renderLog();
+  syncToTV('render_all');
+}
+
+function undoLastAction() {
+  const last = state.history.pop();
+  if (!last) return alert("История пуста");
+  const p = state.data.players.find(x => x.id === last.playerId);
+  if (p) p.score -= last.delta;
+  renderHostPlayers();
+  renderLog();
+  syncToTV('render_all');
+}
+
+function renderLog() {
+  const box = document.getElementById('action-log');
+  box.innerHTML = state.history.slice().reverse().map(h => {
+    const p = state.data.players.find(x => x.id === h.playerId);
+    const sign = h.delta > 0 ? `+${h.delta}` : `${h.delta}`;
+    return `<div>[${esc(h.time)}] <strong>${esc(p ? p.name : '')}</strong>: ${sign} (${esc(h.reason)})</div>`;
+  }).join('');
+}
+
+/* ================= ТАЙМЕР ================= */
+function startTimer(sec) {
+  stopTimer();
+  state.timerValue = sec;
+  state.timerRunning = true;
+  syncToTV('timer_update');
+  timerInterval = setInterval(() => {
+    if (!state.timerRunning) return;
+    state.timerValue--;
+    if (state.timerValue <= 5 && state.timerValue > 0) playSfx('tick');
+    syncToTV('timer_update');
+    if (state.timerValue <= 0) {
+      stopTimer();
+      playSfx('timeup');
+      maestroSpeak("Время вышло! Прошу озвучить ответ!");
+    }
+  }, 1000);
+}
+function pauseTimer() { state.timerRunning = !state.timerRunning; }
+function stopTimer() { clearInterval(timerInterval); state.timerRunning = false; state.timerValue = 0; }
+
+/* ================= СПЕЦСОБЫТИЯ ================= */
+function triggerSplash() {
+  playSfx('fanfare');
+  maestroSpeak("Дамы и господа! Добро пожаловать на главное семейное шоу — Новогодний Свояк семьи Мурашек!");
+  syncToTV('splash_intro');
+}
+
+function triggerBirthday() {
+  playSfx('fanfare');
+  maestroSpeak("Внимание, зал! Сегодня 31 декабря нашему Матвею исполняется 19 лет! Аплодисменты имениннику!");
+  syncToTV('birthday');
+}
+
+function triggerFamilyTask() {
+  const active = state.data.players.filter(p => p.active);
+  if (!active.length) return alert("Нет активных игроков!");
+  const task = state.data.familyTasks[Math.floor(Math.random() * state.data.familyTasks.length)];
+  const victim = active[Math.floor(Math.random() * active.length)];
+  playSfx('drum');
+  maestroSpeak(`Внимание! Семейная проверка! Задание выполняет ${victim.name}: ${task}`);
+  syncToTV('family_task', { player: victim.name, task });
+}
+
+/* ================= РЕДАКТОР ИГРОКОВ И ВОПРОСОВ ================= */
+function renderPlayersEditor() {
+  const box = document.getElementById('players-editor-list');
+  box.innerHTML = state.data.players.map((p, i) => `
+    <div class="player-ed-card">
+      <label><input type="checkbox" ${p.active ? 'checked' : ''} onchange="updatePlayerField(${i}, 'active', this.checked)"> Участвует в игре</label>
+      <div>Имя: <input type="text" class="input-dark" style="width:100%;" value="${esc(p.name)}" oninput="updatePlayerField(${i}, 'name', this.value)"></div>
+      <div>Баллы: <input type="number" class="input-dark" style="width:100%;" value="${p.score}" onchange="updatePlayerField(${i}, 'score', parseInt(this.value || 0, 10))"></div>
+    </div>
+  `).join('');
+}
+
+function updatePlayerField(i, field, val) {
+  state.data.players[i][field] = val;
+  renderHostPlayers();
+  syncToTV('render_all');
+}
+
+function renderEditor() {
+  const rIdx = parseInt(document.getElementById('ed-round-select').value, 10);
+  const round = state.data.rounds[rIdx];
+  const container = document.getElementById('editor-container');
+  container.innerHTML = round.categories.map((cat, cIdx) => `
+    <div class="ed-cat">
+      <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <input type="text" class="input-dark" style="flex:1; font-weight:bold;" value="${esc(cat.name)}" onchange="updateCatName(${rIdx}, ${cIdx}, this.value)">
+        <button class="btn btn-danger" onclick="deleteCategory(${rIdx}, ${cIdx})">Удалить категорию</button>
+      </div>
+      ${cat.questions.map((q, qIdx) => `
+        <div class="ed-q">
+          <input type="number" class="input-dark" value="${q.value}" onchange="updateQField(${rIdx}, ${cIdx}, ${qIdx}, 'value', parseInt(this.value || 0, 10))">
+          <select class="input-dark" onchange="updateQField(${rIdx}, ${cIdx}, ${qIdx}, 'type', this.value)">
+            <option value="normal" ${q.type === 'normal' ? 'selected' : ''}>Обычный</option>
+            <option value="cat" ${q.type === 'cat' ? 'selected' : ''}>Кот в мешке</option>
+            <option value="auction" ${q.type === 'auction' ? 'selected' : ''}>Аукцион</option>
+            <option value="toast" ${q.type === 'toast' ? 'selected' : ''}>Тост/Фант</option>
+          </select>
+          <input type="text" class="input-dark" value="${esc(q.text)}" placeholder="Текст вопроса" onchange="updateQField(${rIdx}, ${cIdx}, ${qIdx}, 'text', this.value)">
+          <input type="text" class="input-dark" value="${esc(q.answer)}" placeholder="Ответ" onchange="updateQField(${rIdx}, ${cIdx}, ${qIdx}, 'answer', this.value)">
+          <label class="btn" style="cursor:pointer; font-size:0.8rem;">
+            📎 Медиа
+            <input type="file" accept="image/*,video/*" style="display:none;" onchange="attachMedia(${rIdx}, ${cIdx}, ${qIdx}, this)">
+          </label>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function updateCatName(rIdx, cIdx, val) {
+  state.data.rounds[rIdx].categories[cIdx].name = val;
+  renderHostBoard();
+  syncToTV('render_all');
+}
+
+function deleteCategory(rIdx, cIdx) {
+  if (!confirm("Удалить категорию?")) return;
+  state.data.rounds[rIdx].categories.splice(cIdx, 1);
+  renderEditor();
+  renderHostBoard();
+  syncToTV('render_all');
+}
+
+function updateQField(rIdx, cIdx, qIdx, field, val) {
+  state.data.rounds[rIdx].categories[cIdx].questions[qIdx][field] = val;
+  renderHostBoard();
+  syncToTV('render_all');
+}
+
+function addCategory() {
+  const rIdx = parseInt(document.getElementById('ed-round-select').value, 10);
+  state.data.rounds[rIdx].categories.push({
+    name: "✨ Новая категория",
+    questions: [100, 200, 300, 400, 500].map(v => ({ value: v, type: "normal", text: "Текст вопроса...", answer: "Ответ...", hints: [], played: false }))
+  });
+  renderEditor();
+  renderHostBoard();
+  syncToTV('render_all');
+}
+
+function attachMedia(rIdx, cIdx, qIdx, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const q = state.data.rounds[rIdx].categories[cIdx].questions[qIdx];
+    q.mediaData = reader.result;
+    q.mediaType = file.type.startsWith('video') ? 'video' : 'image';
+    saveStateDB();
+    alert("Медиафайл прикреплён к вопросу и сохранён!");
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ================= ФИНАЛ И ЛОТОТРОН ================= */
+function renderFinalHost() {
+  const active = state.data.players.filter(p => p.active);
+  document.getElementById('final-bets-list').innerHTML = active.map(p => `
+    <div class="final-bet-card">
+      <div style="margin-bottom:6px;"><strong>${esc(p.name)}</strong> (Баланс: <span class="gold-text">${p.score}</span>)</div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        Ставка: <input type="number" id="bet-${p.id}" class="input-dark" style="width:90px;" min="0" value="${Math.max(0, p.score)}">
+        <button class="btn btn-ok" onclick="resolveFinalBet(${p.id}, true)">+Верно</button>
+        <button class="btn btn-danger" onclick="resolveFinalBet(${p.id}, false)">-Мимо</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function startFinalWheel() {
+  const chosenIdx = Math.floor(Math.random() * state.data.finalTopics.length);
+  state.finalSelectedIdx = chosenIdx;
+  const chosen = state.data.finalTopics[chosenIdx];
+  document.getElementById('final-topic-info').innerHTML =
+    `Выпавшая тема: <strong class="gold-text">${esc(chosen.topic)}</strong><br>Вопрос: ${esc(chosen.question)}<br>Ответ: <span style="color:#2ecc71">${esc(chosen.answer)}</span>`;
+  playSfx('drum');
+  maestroSpeak("Колесо судьбы начинает вращение! Кто станет главным чемпионом семьи Мурашек?");
+  syncToTV('spin_wheel', { chosenIdx });
+}
+
+function showFinalQuestionOnTV() {
+  maestroSpeak("Ставки сделаны! Внимание на финальный вопрос!");
+  syncToTV('final_question');
+}
+
+function revealFinalAnswer() {
+  const chosen = state.data.finalTopics[state.finalSelectedIdx];
+  maestroSpeak(`Правильный ответ финала: ${chosen.answer}`);
+  syncToTV('final_answer');
+}
+
+function resolveFinalBet(playerId, isWin) {
+  const bet = parseInt(document.getElementById('bet-' + playerId)?.value || 0, 10);
+  adjustScore(playerId, isWin ? bet : -bet, isWin ? `Финал (+${bet})` : `Финал (-${bet})`);
+  renderFinalHost();
+}
+
+function showPodiumCeremony() {
+  playSfx('fanfare');
+  maestroSpeak("Дамы и господа! Наступает момент истины! Встречаем победителя Новогоднего Свояка семьи Мурашек!");
+  syncToTV('podium');
+}
+
+/* ================= ЭКСПОРТ И ИМПОРТ ПАКА ================= */
+function exportGamePack() {
+  const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Novogodniy_Svoyak_Murashki_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function importGamePack(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      state.data = JSON.parse(reader.result);
+      saveStateDB();
+      renderHostBoard();
+      renderHostPlayers();
+      syncToTV('render_all');
+      alert("Игровой пак успешно загружен!");
+    } catch (e) { alert("Ошибка чтения файла!"); }
+  };
+  reader.readAsText(file);
+}
+
+async function resetToDefault() {
+  if (!confirm("Сбросить все баллы, прогресс и вернуть стандартные 101 вопрос?")) return;
+  state.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  state.history = [];
+  state.currentRound = 0;
+  state.activeQ = null;
+  await saveStateDB();
+  renderHostBoard();
+  renderHostPlayers();
+  renderLog();
+  syncToTV('render_all');
+}
+
+/* ================= ОТРИСОВКА ЭКРАНА ТЕЛЕВИЗОРА ================= */
+function renderTVAll() {
+  const round = state.data.rounds[state.currentRound];
+  document.getElementById('tv-round-title').textContent = round.title;
+  const board = document.getElementById('tv-board');
+  board.innerHTML = round.categories.map((cat, cIdx) => `
+    <div class="board-row">
+      <div class="cat-cell">${esc(cat.name)}</div>
+      ${cat.questions.map((q, qIdx) => {
+        const isSelected = state.activeQ && state.activeQ.rIdx === state.currentRound && state.activeQ.cIdx === cIdx && state.activeQ.qIdx === qIdx;
+        return `<div class="q-cell ${q.played ? 'played' : ''} ${isSelected ? 'selected' : ''}">${q.value}</div>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  const activePlayers = state.data.players.filter(p => p.active);
+  const maxScore = activePlayers.length ? Math.max(...activePlayers.map(p => p.score)) : 0;
+  document.getElementById('tv-scoreboard').innerHTML = activePlayers.map(p => `
+    <div class="player-card ${p.score === maxScore && maxScore > 0 ? 'leader' : ''} ${state.selectedPlayerId === p.id ? 'active-turn' : ''} ${state.blockedPlayers.includes(p.id) ? 'blocked' : ''}">
+      <div class="p-name">${p.score === maxScore && maxScore > 0 ? '👑 ' : ''}${esc(p.name)}</div>
+      <div class="p-score">${p.score}</div>
+    </div>
+  `).join('');
+}
+
+function handleTVMessage(action, payload) {
+  renderTVAll();
+  const overlay = document.getElementById('tv-overlay');
+  const content = document.getElementById('tv-overlay-content');
+
+  if (action === 'subtitle') {
+    document.getElementById('tv-maestro-text').textContent = payload.text;
+  }
+  if (action === 'close_question') {
+    overlay.classList.add('hidden');
+  }
+  if (action === 'open_question' && state.activeQ) {
+    const round = state.data.rounds[state.activeQ.rIdx];
+    const cat = round.categories[state.activeQ.cIdx];
+    const q = cat.questions[state.activeQ.qIdx];
+    const badge =
+      q.type === 'cat' ? ' • 🐈 КОТ В МЕШКЕ!' :
+      q.type === 'auction' ? ' • 🔨 АУКЦИОН!' :
+      q.type === 'toast' ? ' • 🥂 ТОСТ / ФАНТ!' : '';
+    let mediaHtml = '';
+    if (q.mediaData) {
+      mediaHtml = q.mediaType === 'video'
+        ? `<div class="tv-q-media"><video src="${q.mediaData}" autoplay controls></video></div>`
+        : `<div class="tv-q-media"><img src="${q.mediaData}" alt="Медиа"></div>`;
+    }
+    overlay.classList.remove('hidden');
+    content.classList.remove('shake-anim');
+    content.innerHTML = `
+      <div class="tv-q-meta">${esc(cat.name)} • ${q.customValue || q.value} БАЛЛОВ${badge}</div>
+      ${mediaHtml}
+      <div class="tv-q-text">${esc(q.text)}</div>
+      <div id="tv-hints-container" class="tv-hints-list"></div>
+      <div id="tv-ans-box"></div>
+      <div id="tv-timer-box" class="tv-timer">${state.timerValue > 0 ? '⏱ ' + state.timerValue : ''}</div>
+    `;
+  }
+  if (action === 'show_hint' && state.activeQ) {
+    const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+    const hintsArr = q.hints || (q.hint ? [q.hint] : []);
+    const box = document.getElementById('tv-hints-container');
+    if (box) {
+      box.innerHTML = hintsArr.slice(0, state.revealedHintsCount).map((h, i) => `<div>💡 Подсказка ${i + 1}: ${esc(h)}</div>`).join('');
+    }
+  }
+  if (action === 'reveal_answer' && state.activeQ) {
+    const q = state.data.rounds[state.activeQ.rIdx].categories[state.activeQ.cIdx].questions[state.activeQ.qIdx];
+    const ab = document.getElementById('tv-ans-box');
+    if (ab) ab.innerHTML = `<div class="tv-answer-reveal">✅ Ответ: ${esc(q.answer)}</div>`;
+  }
+  if (action === 'timer_update') {
+    const tb = document.getElementById('tv-timer-box');
+    if (tb) {
+      tb.textContent = state.timerValue > 0 ? `⏱ ${state.timerValue}` : '';
+      tb.classList.toggle('danger', state.timerValue <= 5 && state.timerValue > 0);
+    }
+  }
+  if (action === 'correct_fx') { launchConfetti(); }
+  if (action === 'wrong_fx') {
+    content.classList.add('shake-anim');
+    setTimeout(() => content.classList.remove('shake-anim'), 900);
+  }
+  if (action === 'splash_intro') {
+    overlay.classList.remove('hidden');
+    content.innerHTML = `
+      <div class="tv-q-meta">СЕМЕЙНОЕ ТЕЛЕШОУ «МУРАШКИ»</div>
+      <div class="tv-q-text gold-text" style="font-size:3rem;">🎄 НОВОГОДНИЙ СВОЯК 🎤</div>
+      <p style="font-size:1.5rem; margin-top:12px;">Ведущий вечера — неподражаемый Маэстро!</p>
+    `;
+    launchConfetti();
+  }
+  if (action === 'birthday') {
+    overlay.classList.remove('hidden');
+    content.innerHTML = `
+      <div class="tv-q-meta">31 ДЕКАБРЯ • 19 ЛЕТ!</div>
+      <div class="tv-q-text gold-text" style="font-size:2.8rem;">🎂 С ДНЁМ РОЖДЕНИЯ, МАТВЕЙ! 🎆</div>
+      <p style="font-size:1.45rem; margin-top:12px;">Пусть впереди будет море побед, ярких проектов и поводов собираться всей семьёй!</p>
+    `;
+    launchConfetti();
+  }
+  if (action === 'family_task') {
+    overlay.classList.remove('hidden');
+    content.innerHTML = `
+      <div class="tv-q-meta">🎲 ВНИМАНИЕ! СЕМЕЙНАЯ ПРОВЕРКА!</div>
+      <div class="gold-text" style="font-size:1.9rem; margin-top:10px;">Игрок: ${esc(payload.player)}</div>
+      <div class="tv-q-text">${esc(payload.task)}</div>
+    `;
+  }
+  if (action === 'spin_wheel') {
+    overlay.classList.remove('hidden');
+    content.innerHTML = `
+      <div class="tv-q-meta">🎰 ФИНАЛЬНЫЙ ЛОТОТРОН</div>
+      <div class="wheel-container">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheel-canvas" width="320" height="320"></canvas>
+      </div>
+      <div id="wheel-result" class="gold-text" style="font-size:1.6rem; margin-top:12px;">Вращаем колесо...</div>
+    `;
+    drawWheel();
+    setTimeout(() => {
+      const wheel = document.getElementById('wheel-canvas');
+      const deg = 1800 + (360 - payload.chosenIdx * 72 - 36);
+      if (wheel) wheel.style.transform = `rotate(${deg}deg)`;
+    }, 100);
+    setTimeout(() => {
+      const res = document.getElementById('wheel-result');
+      if (res) res.textContent = `Тема финала: ${state.data.finalTopics[payload.chosenIdx].topic}!`;
+    }, 4200);
+  }
+  if (action === 'final_question') {
+    const chosen = state.data.finalTopics[state.finalSelectedIdx];
+    overlay.classList.remove('hidden');
+    content.innerHTML = `
+      <div class="tv-q-meta">🏆 ФИНАЛЬНЫЙ ВОПРОС • ${esc(chosen.topic)}</div>
+      <div class="tv-q-text">${esc(chosen.question)}</div>
+      <div id="tv-final-ans"></div>
+    `;
+  }
+  if (action === 'final_answer') {
+    const chosen = state.data.finalTopics[state.finalSelectedIdx];
+    const fa = document.getElementById('tv-final-ans');
+    if (fa) fa.innerHTML = `<div class="tv-answer-reveal">✅ Ответ: ${esc(chosen.answer)}</div>`;
+  }
+  if (action === 'podium') {
+    const sorted = state.data.players.filter(p => p.active).sort((a, b) => b.score - a.score);
+    overlay.classList.remove('hidden');
+    content.innerHTML = `
+      <div class="tv-q-text gold-text" style="font-size:2.4rem;">🏆 ИТОГИ НОВОГОДНЕГО СВОЯКА 🏆</div>
+      <div style="font-size:1.7rem; line-height:2; margin:20px 0;">
+        ${sorted.slice(0, 3).map((p, idx) => `
+          <div>${idx === 0 ? '🥇 1 МЕСТО:' : idx === 1 ? '🥈 2 МЕСТО:' : '🥉 3 МЕСТО:'} <strong>${esc(p.name)}</strong> — ${p.score} баллов</div>
+        `).join('')}
+      </div>
+      <div style="font-size:1.4rem; color:#ffd54f;">С Новым годом, дорогие Мурашки! И с 19-летием, Матвей! ❤️</div>
+    `;
+    launchConfetti();
+  }
+}
+
+function drawWheel() {
+  const canvas = document.getElementById('wheel-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const r = cx - 4;
+  const colors = ['#7a1c24', '#16382e', '#b88a28', '#234d40', '#4a0e14'];
+  const count = state.data.finalTopics.length;
+  const slice = (2 * Math.PI) / count;
+  state.data.finalTopics.forEach((item, i) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, i * slice - Math.PI / 2, (i + 1) * slice - Math.PI / 2);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = '#e5b84b';
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(i * slice + slice / 2 - Math.PI / 2);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`Тема ${i + 1}`, 60, 5);
+    ctx.restore();
+  });
+}
+
+/* ================= ГОРЯЧИЕ КЛАВИШИ ================= */
+document.addEventListener('keydown', (e) => {
+  if (isTV || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); pauseTimer(); }
+  if (e.code === 'Escape') { closeQuestion(false); }
+  if (e.key >= '1' && e.key <= '9') {
+    const active = state.data.players.filter(p => p.active);
+    const p = active[parseInt(e.key, 10) - 1];
+    if (p) selectPlayer(p.id);
+  }
+  if (e.key === '0') {
+    const active = state.data.players.filter(p => p.active);
+    if (active[9]) selectPlayer(active[9].id);
+  }
+});
+
+/* ================= СНЕГ И КОНФЕТТИ ================= */
+const snowCanvas = document.getElementById('snow-canvas');
+const sCtx = snowCanvas.getContext('2d');
+let flakes = [];
+function initSnow() {
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+  flakes = Array.from({ length: 70 }, () => ({
+    x: Math.random() * snowCanvas.width,
+    y: Math.random() * snowCanvas.height,
+    r: Math.random() * 3 + 1,
+    s: Math.random() * 1 + 0.4
+  }));
+}
+function animSnow() {
+  sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  sCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  flakes.forEach(f => {
+    sCtx.beginPath();
+    sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sCtx.fill();
+    f.y += f.s;
+    if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+  });
+  requestAnimationFrame(animSnow);
+}
+
+function launchConfetti() {
+  const cCanvas = document.getElementById('confetti-canvas');
+  const cCtx = cCanvas.getContext('2d');
+  cCanvas.width = window.innerWidth;
+  cCanvas.height = window.innerHeight;
+  const parts = Array.from({ length: 120 }, () => ({
+    x: Math.random() * cCanvas.width,
+    y: Math.random() * cCanvas.height - cCanvas.height,
+    w: 8, h: 14,
+    c: ['#e5b84b', '#ff6b6b', '#2ecc71', '#ffffff'][Math.floor(Math.random() * 4)],
+    vy: Math.random() * 4 + 2
+  }));
+  let frames = 0;
+  function step() {
+    cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    parts.forEach(p => {
+      cCtx.fillStyle = p.c;
+      cCtx.fillRect(p.x, p.y, p.w, p.h);
+      p.y += p.vy;
+    });
+    if (++frames < 180) requestAnimationFrame(step);
+    else cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+  }
+  step();
+}
+
+/* ================= ЗАПУСК ================= */
+window.addEventListener('resize', initSnow);
+(async function boot() {
+  initSnow();
+  animSnow();
+  populateVoices();
+  loadTtsConfig();
+  const saved = await loadStateDB();
+  if (saved && saved.data) {
+    state.data = saved.data;
+    state.currentRound = saved.currentRound || 0;
+    state.history = saved.history || [];
+  }
+  if (isTV) {
+    document.getElementById('host-view').classList.add('hidden');
+    document.getElementById('tv-view').classList.remove('hidden');
+    renderTVAll();
+    initPeerTV();
+  } else {
+    document.getElementById('room-code-input').value = roomCode;
+    renderHostBoard();
+    renderHostPlayers();
+    renderLog();
+    initPeerHost();
+  }
+})();
+</script>
+</body>
+</html>
